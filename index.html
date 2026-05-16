@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misión IA - Juego de Memoria</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1d2b64, #0f0c29);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 900px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #00f5ff, #ff00cc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #dcdcff;
+      margin-bottom: 25px;
+      font-size: 1rem;
+    }
+
+    .dashboard {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    .stat {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 14px;
+      border-radius: 16px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat span {
+      display: block;
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #00f5ff;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+
+    button, select {
+      border: none;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button {
+      background: linear-gradient(135deg, #00f5ff, #ff00cc);
+      color: white;
+      box-shadow: 0 8px 25px rgba(255, 0, 204, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(0, 245, 255, 0.4);
+    }
+
+    select {
+      background: white;
+      color: #1d2b64;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      height: 120px;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s ease;
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      backface-visibility: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2.6rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #111827, #374151);
+      border: 2px solid rgba(0, 245, 255, 0.45);
+    }
+
+    .card-front::after {
+      content: "?";
+      font-size: 3rem;
+      color: #00f5ff;
+      font-weight: bold;
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #ffffff, #dbeafe);
+      color: #111827;
+      transform: rotateY(180deg);
+      border: 2px solid #ff00cc;
+    }
+
+    .matched .card-back {
+      background: linear-gradient(135deg, #bbf7d0, #86efac);
+      border-color: #22c55e;
+      animation: pulse 0.6s ease;
+    }
+
+    @keyframes pulse {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.08); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    .message {
+      margin-top: 25px;
+      text-align: center;
+      font-size: 1.2rem;
+      color: #ffffff;
+      min-height: 30px;
+      font-weight: 600;
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      color: #bfc6ff;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 700px) {
+      .board {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .card {
+        height: 95px;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+    }
+
+    @media (max-width: 450px) {
+      .board {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .card {
+        height: 90px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="game-container">
+    <h1>Misión IA: Entrena tu Memoria</h1>
+    <p class="subtitle">
+      Encuentra las parejas tecnológicas antes de que tu cerebro entre en modo reposo.
+    </p>
+
+    <div class="dashboard">
+      <div class="stat">
+        Movimientos
+        <span id="moves">0</span>
+      </div>
+      <div class="stat">
+        Tiempo
+        <span id="time">0s</span>
+      </div>
+      <div class="stat">
+        Parejas
+        <span id="pairs">0</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <select id="level">
+        <option value="easy">Nivel fácil - 6 parejas</option>
+        <option value="medium" selected>Nivel medio - 8 parejas</option>
+        <option value="hard">Nivel experto - 10 parejas</option>
+      </select>
+      <button onclick="startGame()">Reiniciar juego</button>
+    </div>
+
+    <div class="board" id="board"></div>
+
+    <div class="message" id="message"></div>
+
+    <div class="footer">
+      Proyecto de clase | Juego creado en HTML, CSS y JavaScript
+    </div>
+  </div>
+
+  <script>
+    const allCards = [
+      "🤖", "🧠", "💻", "📡", "🔐",
+      "☁️", "📊", "🚀", "⚙️", "🛰️"
+    ];
+
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let moves = 0;
+    let matchedPairs = 0;
+    let totalPairs = 8;
+    let timer = 0;
+    let timerInterval = null;
+    let gameStarted = false;
+
+    const board = document.getElementById("board");
+    const movesDisplay = document.getElementById("moves");
+    const timeDisplay = document.getElementById("time");
+    const pairsDisplay = document.getElementById("pairs");
+    const message = document.getElementById("message");
+    const levelSelect = document.getElementById("level");
+
+    function startGame() {
+      clearInterval(timerInterval);
+
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+      moves = 0;
+      matchedPairs = 0;
+      timer = 0;
+      gameStarted = false;
+      message.textContent = "";
+
+      const level = levelSelect.value;
+
+      if (level === "easy") {
+        totalPairs = 6;
+        board.style.gridTemplateColumns = "repeat(4, 1fr)";
+      } else if (level === "medium") {
+        totalPairs = 8;
+        board.style.gridTemplateColumns = "repeat(4, 1fr)";
+      } else {
+        totalPairs = 10;
+        board.style.gridTemplateColumns = "repeat(5, 1fr)";
+      }
+
+      movesDisplay.textContent = moves;
+      timeDisplay.textContent = timer + "s";
+      pairsDisplay.textContent = matchedPairs + "/" + totalPairs;
+
+      const selectedCards = allCards.slice(0, totalPairs);
+      const gameCards = [...selectedCards, ...selectedCards];
+
+      shuffle(gameCards);
+      createBoard(gameCards);
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const randomIndex = Math.floor(Math.random() * (i + 1));
+        [array[i], array[randomIndex]] = [array[randomIndex], array[i]];
+      }
+    }
+
+    function createBoard(cards) {
+      board.innerHTML = "";
+
+      cards.forEach((symbol) => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.symbol = symbol;
+
+        card.innerHTML = `
+          <div class="card-inner">
+            <div class="card-front"></div>
+            <div class="card-back">${symbol}</div>
+          </div>
+        `;
+
+        card.addEventListener("click", flipCard);
+        board.appendChild(card);
+      });
+    }
+
+    function flipCard() {
+      if (lockBoard) return;
+      if (this === firstCard) return;
+      if (this.classList.contains("matched")) return;
+
+      if (!gameStarted) {
+        startTimer();
+        gameStarted = true;
+      }
+
+      this.classList.add("flipped");
+
+      if (!firstCard) {
+        firstCard = this;
+        return;
+      }
+
+      secondCard = this;
+      moves++;
+      movesDisplay.textContent = moves;
+
+      checkMatch();
+    }
+
+    function checkMatch() {
+      const isMatch = firstCard.dataset.symbol === secondCard.dataset.symbol;
+
+      if (isMatch) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+
+        matchedPairs++;
+        pairsDisplay.textContent = matchedPairs + "/" + totalPairs;
+
+        resetTurn();
+
+        if (matchedPairs === totalPairs) {
+          endGame();
+        }
+      } else {
+        lockBoard = true;
+        setTimeout(() => {
+          firstCard.classList.remove("flipped");
+          secondCard.classList.remove("flipped");
+          resetTurn();
+        }, 900);
+      }
+    }
+
+    function resetTurn() {
+      [firstCard, secondCard] = [null, null];
+      lockBoard = false;
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timer++;
+        timeDisplay.textContent = timer + "s";
+      }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+
+      let performance = "";
+
+      if (moves <= totalPairs + 3) {
+        performance = "Excelente memoria. Nivel estratega digital.";
+      } else if (moves <= totalPairs + 8) {
+        performance = "Buen desempeño. Tu cerebro está entrenando bien.";
+      } else {
+        performance = "Lo lograste, pero puedes optimizar tu estrategia.";
+      }
+
+      message.textContent = `Misión completada en ${timer} segundos y ${moves} movimientos. ${performance}`;
+    }
+
+    startGame();
+  </script>
+
+</body>
+</html>
